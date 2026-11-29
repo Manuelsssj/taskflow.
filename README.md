@@ -148,3 +148,22 @@ Al finalizar las pruebas, restaurar userId=2 y quitar la limitación de red.
 
 Actualizar vuelve a consultar el servidor y puede reemplazar los cambios
 de estado realizados localmente.
+
+## Crear, editar y eliminar tareas
+
+TaskFlow utiliza las siguientes operaciones:
+
+- POST /todos: crear una tarea desde el formulario.
+- PATCH /todos/{id}: actualizar el título de una tarea.
+- DELETE /todos/{id}: eliminar una tarea después de confirmar.
+
+La aplicación espera la respuesta HTTP antes de actualizar la lista
+y mostrar un mensaje de éxito. Si la operación falla, muestra un aviso
+de error.
+
+JSONPlaceholder simula las escrituras: no conserva los cambios para
+la próxima consulta. Al actualizar o reiniciar TaskFlow, regresan
+los datos originales del servidor.
+
+La descripción y la prioridad de las tareas creadas se mantienen
+localmente; estos campos no se envían a JSONPlaceholder.
