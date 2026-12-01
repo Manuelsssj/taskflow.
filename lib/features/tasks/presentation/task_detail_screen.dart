@@ -11,7 +11,8 @@ class TaskDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final task = context.watch<TasksViewModel>().findTask(taskId);
+    final viewModel = context.watch<TasksViewModel>();
+    final task = viewModel.findTask(taskId);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Detalle de tarea')),
@@ -34,9 +35,13 @@ class TaskDetailScreen extends StatelessWidget {
                 Text('Usuario: ${task.userId}'),
                 const SizedBox(height: 24),
                 ElevatedButton(
-                  onPressed: () {
-                    context.read<TasksViewModel>().toggleCompleted(task.id);
-                  },
+                  onPressed: viewModel.isSaving
+                      ? null
+                      : () {
+                          context.read<TasksViewModel>().toggleCompleted(
+                            task.id,
+                          );
+                        },
                   child: Text(
                     task.isCompleted
                         ? 'Marcar como pendiente'
@@ -45,110 +50,154 @@ class TaskDetailScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 ElevatedButton(
-                  onPressed: () async {
-                    final controller = TextEditingController(text: task.title);
+                  onPressed: viewModel.isSaving
+                      ? null
+                      : () async {
+                          var newTitle = task.title;
 
-                    final newTitle = await showDialog<String>(
-                      context: context,
-                      builder: (dialogContext) => AlertDialog(
-                        title: const Text('Editar título'),
-                        content: TextField(
-                          controller: controller,
-                          decoration: const InputDecoration(
-                            labelText: 'Título',
-                          ),
-                        ),
-                        actions: [
-                          TextButton(
-                            onPressed: () {
-                              Navigator.pop(dialogContext);
-                            },
-                            child: const Text('Cancelar'),
-                          ),
-                          FilledButton(
-                            onPressed: () {
-                              Navigator.pop(
-                                dialogContext,
-                                controller.text.trim(),
+                          final updated = await showDialog<bool>(
+                            context: context,
+                            barrierDismissible: false,
+                            builder: (dialogContext) {
+                              return Consumer<TasksViewModel>(
+                                builder: (context, model, child) {
+                                  return AlertDialog(
+                                    title: const Text('Editar título'),
+                                    content: TextFormField(
+                                      initialValue: task.title,
+                                      enabled: !model.isSaving,
+                                      decoration: const InputDecoration(
+                                        labelText: 'Título',
+                                      ),
+                                      onChanged: (value) {
+                                        newTitle = value;
+                                      },
+                                    ),
+                                    actions: [
+                                      TextButton(
+                                        onPressed: model.isSaving
+                                            ? null
+                                            : () {
+                                                Navigator.pop(
+                                                  dialogContext,
+                                                  false,
+                                                );
+                                              },
+                                        child: const Text('Cancelar'),
+                                      ),
+                                      FilledButton(
+                                        onPressed: model.isSaving
+                                            ? null
+                                            : () async {
+                                                final title = newTitle.trim();
+
+                                                if (title.length < 3) {
+                                                  return;
+                                                }
+
+                                                try {
+                                                  await model.updateTask(
+                                                    task.copyWith(title: title),
+                                                  );
+
+                                                  if (dialogContext.mounted) {
+                                                    Navigator.pop(
+                                                      dialogContext,
+                                                      true,
+                                                    );
+                                                  }
+                                                } catch (error) {
+                                                  debugPrint(
+                                                    'Error al actualizar: '
+                                                    '$error',
+                                                  );
+
+                                                  if (dialogContext.mounted) {
+                                                    ScaffoldMessenger.of(
+                                                      dialogContext,
+                                                    ).showSnackBar(
+                                                      const SnackBar(
+                                                        content: Text(
+                                                          'No se pudo '
+                                                          'actualizar',
+                                                        ),
+                                                      ),
+                                                    );
+                                                  }
+                                                }
+                                              },
+                                        child: Text(
+                                          model.isSaving
+                                              ? 'Guardando...'
+                                              : 'Guardar',
+                                        ),
+                                      ),
+                                    ],
+                                  );
+                                },
                               );
                             },
-                            child: const Text('Guardar'),
-                          ),
-                        ],
-                      ),
-                    );
+                          );
 
-                    controller.dispose();
+                          if (!context.mounted || updated != true) {
+                            return;
+                          }
 
-                    if (!context.mounted ||
-                        newTitle == null ||
-                        newTitle.length < 3) {
-                      return;
-                    }
-
-                    try {
-                      await context.read<TasksViewModel>().updateTask(
-                        task.copyWith(title: newTitle),
-                      );
-
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Tarea actualizada')),
-                        );
-                      }
-                    } catch (_) {
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('No se pudo actualizar'),
-                          ),
-                        );
-                      }
-                    }
-                  },
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Tarea actualizada')),
+                          );
+                        },
                   child: const Text('Editar título'),
                 ),
                 const SizedBox(height: 12),
                 ElevatedButton(
-                  onPressed: () async {
-                    final confirmed = await showDialog<bool>(
-                      context: context,
-                      builder: (dialogContext) => AlertDialog(
-                        title: const Text('Eliminar tarea'),
-                        content: Text('¿Eliminar ${task.title}?'),
-                        actions: [
-                          TextButton(
-                            onPressed: () {
-                              Navigator.pop(dialogContext, false);
-                            },
-                            child: const Text('Cancelar'),
-                          ),
-                          FilledButton(
-                            onPressed: () {
-                              Navigator.pop(dialogContext, true);
-                            },
-                            child: const Text('Eliminar'),
-                          ),
-                        ],
-                      ),
-                    );
+                  onPressed: viewModel.isSaving
+                      ? null
+                      : () async {
+                          final confirmed = await showDialog<bool>(
+                            context: context,
+                            builder: (dialogContext) => AlertDialog(
+                              title: const Text('Eliminar tarea'),
+                              content: Text('¿Eliminar ${task.title}?'),
+                              actions: [
+                                TextButton(
+                                  onPressed: () {
+                                    Navigator.pop(dialogContext, false);
+                                  },
+                                  child: const Text('Cancelar'),
+                                ),
+                                FilledButton(
+                                  onPressed: () {
+                                    Navigator.pop(dialogContext, true);
+                                  },
+                                  child: const Text('Eliminar'),
+                                ),
+                              ],
+                            ),
+                          );
 
-                    if (confirmed != true || !context.mounted) return;
+                          if (confirmed != true || !context.mounted) {
+                            return;
+                          }
 
-                    try {
-                      await context.read<TasksViewModel>().deleteTask(task.id);
+                          try {
+                            await context.read<TasksViewModel>().deleteTask(
+                              task.id,
+                            );
 
-                      if (context.mounted) context.pop();
-                    } catch (_) {
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('No se pudo eliminar la tarea'),
-                          ),
-                        );
-                      }
-                    }
-                  },
+                            if (context.mounted) context.pop();
+                          } catch (error) {
+                            debugPrint('Error al eliminar la tarea: $error');
+
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('No se pudo eliminar la tarea'),
+                                ),
+                              );
+                            }
+                          }
+                        },
                   child: const Text('Eliminar tarea'),
                 ),
               ],
