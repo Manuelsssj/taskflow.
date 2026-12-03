@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import 'tasks_view_model.dart';
-
 import 'task_form_screen.dart';
+import 'tasks_view_model.dart';
 
 class TaskListScreen extends StatelessWidget {
   const TaskListScreen({super.key});
@@ -50,11 +49,12 @@ class TaskListScreen extends StatelessWidget {
           children: [
             CircularProgressIndicator(),
             SizedBox(height: 12),
-            Text('No hay tareas para el usuario seleccionado.'),
+            Text('Cargando tus tareas...'),
           ],
         ),
       );
     }
+
     if (viewModel.errorMessage != null) {
       return Center(
         child: Column(
@@ -70,12 +70,13 @@ class TaskListScreen extends StatelessWidget {
         ),
       );
     }
+
     if (viewModel.isEmpty) {
       return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('Todavía no hay tareas para mostrar.'),
+            const Text('No hay tareas para el usuario seleccionado.'),
             const SizedBox(height: 12),
             ElevatedButton(
               onPressed: () => context.read<TasksViewModel>().loadTasks(),
@@ -94,6 +95,7 @@ class TaskListScreen extends StatelessWidget {
         itemCount: viewModel.tasks.length,
         itemBuilder: (context, index) {
           final task = viewModel.tasks[index];
+
           return Card(
             child: ListTile(
               leading: Icon(
