@@ -167,3 +167,15 @@ los datos originales del servidor.
 
 La descripción y la prioridad de las tareas creadas se mantienen
 localmente; estos campos no se envían a JSONPlaceholder.
+
+## Preferencia de usuario
+
+TaskFlow permite guardar un nombre desde la pantalla de Configuración
+mediante shared_preferences y su API SharedPreferencesAsync.
+
+El nombre se almacena localmente con la clave user_name y se recupera
+al volver a abrir la aplicación. Si no hay un nombre guardado, muestra
+"Estudiante".
+
+Esta preferencia local no representa una sesión autenticada.
+No se almacenan contraseñas ni tokens.
