@@ -3,8 +3,7 @@
 ## 1. Proyecto
 
 - Repositorio: https://github.com/Manuelsssj/taskflow..git.
-- APK: se entrega por separado el archivo app-release.apk, generado en
-  build/app/outputs/flutter-apk/app-release.apk.
+- APK:[Descargar app-release.apk](https://github.com/Manuelsssj/taskflow./releases/download/v1.0.0/app-release.apk).
 - Problema que resuelve: TaskFlow permite consultar y organizar tareas
   académicas. Facilita identificar actividades pendientes, revisar sus
   detalles y buscar tareas por título o estado.
